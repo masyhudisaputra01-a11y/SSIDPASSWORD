@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<script>
+(function(){
+  try{
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }catch(e){}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>WiFi Vault — Data WiFi</title>
+<meta name="theme-color" content="#05070A">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="WiFi Vault">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700;8..60,800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --navy-950:#05070A;
+    --navy-900:#0A0F16;
+    --navy-800:#111926;
+    --navy-700:#1A2536;
+    --navy-600:#253347;
+    --gold:#22D3EE;
+    --gold-deep:#0BA5C4;
+    --gold-soft:#8CEEF9;
+    --paper:#0A0E13;
+    --card:#131920;
+    --card-alt:#1A222B;
+    --ink:#E7EDF3;
+    --ink-soft:#93A1AF;
+    --ink-faint:#5C6875;
+    --line:#232C37;
+    --line-soft:#1B222B;
+    --ok:#34D399;
+    --ok-bg:rgba(52,211,153,.14);
+    --danger:#F87171;
+    --danger-bg:rgba(248,113,113,.14);
+    --warn:#FBBF24;
+    --warn-bg:rgba(251,191,36,.14);
+    --radius:16px;
+    --radius-sm:11px;
+    --shadow-sm:0 1px 2px rgba(0,0,0,.35), 0 1px 1px rgba(0,0,0,.25);
+    --shadow-md:0 10px 30px -10px rgba(0,0,0,.6), 0 2px 8px -2px rgba(0,0,0,.4);
+    --shadow-gold:0 0 20px -4px rgba(34,211,238,.5);
+    --font-display: "Source Serif 4", ui-serif, Georgia, "Times New Roman", serif;
+    --font-body: "Inter", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", "Roboto Mono", Menlo, Consolas, monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(circle at 15% 0%, rgba(34,211,238,.06), transparent 45%),
+      var(--paper);
+    color:var(--ink);
+    font-family:var(--font-body);
+    -webkit-tap-highlight-color:transparent;
+    overscroll-behavior-y:none;
+    padding-bottom:82px;
+    min-height:100vh;
+  }
+  ::selection{background:var(--gold); color:#04121A;}
+  :focus-visible{outline:2px solid var(--gold); outline-offset:2px; border-radius:4px;}
+  button{font-family:inherit;}
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:.001s !important; animation-iteration-count:1 !important; transition-duration:.001s !important;}
+  }
+
+  /* ---------- HEADER ---------- */
+  header.app-header{
+    background:linear-gradient(160deg,var(--navy-900) 0%, var(--navy-950) 100%);
+    color:#fff;
+    padding:20px 18px 22px;
+    position:relative;
+    overflow:hidden;
+    border-bottom:3px solid var(--gold);
+    box-shadow:var(--shadow-md), 0 1px 0 rgba(34,211,238,.3) inset;
+  }
+  .header-net{position:absolute; inset:0; width:100%; height:100%; opacity:.55;}
+  .header-net circle{fill:var(--gold-soft);}
+  .header-net circle.pulse{animation:nodepulse 3.2s ease-in-out infinite;}
+  .header-net line{stroke:rgba(34,211,238,.28); stroke-width:1;}
+  @keyframes nodepulse{
+    0%,100%{opacity:.55; r:1.6;}
+    50%{opacity:1; r:2.6;}
+  }
+  header.app-header::before{
+    content:""; position:absolute; right:-60px; top:-60px; width:190px; height:190px; border-radius:50%;
+    background:radial-gradient(circle, rgba(34,211,238,.18), transparent 68%); pointer-events:none;
+  }
+  header.app-header::after{
+    content:"";
+    position:absolute; left:-20%; top:0; width:60%; height:2px;
+    background:linear-gradient(90deg, transparent, rgba(34,211,238,.95), transparent);
+    animation:scan 3.5s linear infinite;
+  }
+  @keyframes scan{ 0%{ left:-40%; } 100%{ left:110%; } }
+  .header-row{position:relative; z-index:2; display:flex; align-items:center; gap:12px;}
+  .header-icon{
+    width:44px; height:44px; border-radius:12px; background:rgba(34,211,238,.14);
+    border:1px solid rgba(34,211,238,.4); display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+  .header-title{font-family:var(--font-display); font-size:20px; font-weight:700; letter-spacing:.2px; margin:0;}
+  .header-sub{font-size:12.5px; color:var(--gold-soft); margin-top:2px; opacity:.9;}
+  .header-stats{position:relative; z-index:2; display:flex; gap:10px; margin-top:16px;}
+  .hstat{flex:1; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.08); border-radius:var(--radius-sm); padding:10px 12px;}
+  .hstat b{display:block; font-size:19px; font-family:var(--font-display);}
+  .hstat span{font-size:11px; color:var(--ink-soft);}
+
+  /* ---------- LAYOUT ---------- */
+  main{padding:16px 14px 8px; max-width:640px; margin:0 auto;}
+  .section-title{font-family:var(--font-display); font-size:16px; font-weight:700; margin:18px 2px 10px; display:flex; align-items:center; justify-content:space-between;}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:14px; box-shadow:var(--shadow-sm);}
+  .searchbar{display:flex; align-items:center; gap:8px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 12px;}
+  .searchbar input{flex:1; background:transparent; border:none; color:var(--ink); font-size:14.5px; outline:none;}
+  .searchbar input::placeholder{color:var(--ink-faint);}
+  .filter-row{display:flex; gap:8px; margin-top:10px; overflow-x:auto; padding-bottom:2px;}
+  .chip{flex-shrink:0; padding:7px 13px; border-radius:999px; background:var(--card-alt); border:1px solid var(--line); color:var(--ink-soft); font-size:12.5px; font-weight:600; cursor:pointer; white-space:nowrap;}
+  .chip.active{background:rgba(34,211,238,.16); border-color:var(--gold); color:var(--gold-soft);}
+
+  /* ---------- WIFI CARD ---------- */
+  .wifi-list{display:flex; flex-direction:column; gap:10px; margin-top:12px;}
+  .wifi-card{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:14px; box-shadow:var(--shadow-sm);}
+  .wc-top{display:flex; align-items:flex-start; gap:10px;}
+  .wc-icon{width:38px; height:38px; border-radius:10px; background:var(--ok-bg); display:flex; align-items:center; justify-content:center; flex-shrink:0; color:var(--ok);}
+  .wc-icon.weak{background:var(--warn-bg); color:var(--warn);}
+  .wc-name{font-weight:700; font-size:15px; color:var(--ink);}
+  .wc-loc{font-size:12px; color:var(--ink-soft); margin-top:1px;}
+  .wc-badges{display:flex; gap:6px; margin-left:auto; flex-wrap:wrap; justify-content:flex-end;}
+  .badge{font-size:10.5px; font-weight:700; padding:3px 8px; border-radius:999px; background:var(--card-alt); color:var(--ink-soft); border:1px solid var(--line);}
+  .badge.band{color:var(--gold-soft); border-color:rgba(34,211,238,.35); background:rgba(34,211,238,.08);}
+  .wc-pass-row{display:flex; align-items:center; gap:8px; margin-top:11px; background:var(--navy-950); border:1px solid var(--line-soft); border-radius:10px; padding:9px 10px;}
+  .wc-pass{font-family:var(--font-mono); font-size:14px; letter-spacing:.5px; flex:1; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .icon-btn{width:30px; height:30px; border-radius:8px; border:1px solid var(--line); background:var(--card-alt); color:var(--ink-soft); display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0;}
+  .icon-btn:active{transform:scale(.94);}
+  .wc-note{font-size:12px; color:var(--ink-faint); margin-top:8px; font-style:italic;}
+  .wc-actions{display:flex; gap:8px; margin-top:11px;}
+  .wc-actions button{flex:1; display:flex; align-items:center; justify-content:center; gap:6px; padding:8px 0; border-radius:9px; border:1px solid var(--line); background:var(--card-alt); color:var(--ink-soft); font-size:12.5px; font-weight:600; cursor:pointer;}
+  .wc-actions button.qr{color:var(--gold-soft); border-color:rgba(34,211,238,.3);}
+  .wc-actions button.danger{color:var(--danger); border-color:rgba(248,113,113,.3);}
+
+  .empty-state{text-align:center; padding:44px 20px; color:var(--ink-faint);}
+  .empty-state svg{opacity:.5; margin-bottom:10px;}
+  .empty-state p{font-size:13.5px; margin:4px 0 0;}
+
+  /* ---------- FAB ---------- */
+  .fab{
+    position:fixed; right:18px; bottom:92px; width:54px; height:54px; border-radius:50%;
+    background:linear-gradient(160deg, var(--gold) 0%, var(--gold-deep) 100%); color:#04121A;
+    border:none; display:flex; align-items:center; justify-content:center; box-shadow:var(--shadow-gold), var(--shadow-md);
+    cursor:pointer; z-index:40;
+  }
+  .fab:active{transform:scale(.94);}
+
+  /* ---------- TABBAR ---------- */
+  nav.tabbar{
+    position:fixed; left:0; right:0; bottom:0; display:flex; background:rgba(10,14,19,.92);
+    backdrop-filter:blur(14px); border-top:1px solid var(--line); padding:8px 6px calc(8px + env(safe-area-inset-bottom));
+    z-index:50;
+  }
+  nav.tabbar button{
+    flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; background:none; border:none;
+    color:var(--ink-faint); font-size:10.5px; font-weight:600; padding:5px 0; cursor:pointer;
+  }
+  nav.tabbar button.active{color:var(--gold-soft);}
+  nav.tabbar button svg{width:21px; height:21px;}
+
+  /* ---------- MODAL ---------- */
+  .modal-overlay{position:fixed; inset:0; background:rgba(4,6,10,.72); display:flex; align-items:flex-end; justify-content:center; z-index:100; opacity:0; pointer-events:none; transition:opacity .2s;}
+  .modal-overlay.open{opacity:1; pointer-events:auto;}
+  .modal-sheet{
+    background:var(--navy-900); border-top-left-radius:20px; border-top-right-radius:20px; border:1px solid var(--line);
+    border-bottom:none; width:100%; max-width:640px; max-height:88vh; overflow-y:auto; padding:16px 18px calc(20px + env(safe-area-inset-bottom));
+    transform:translateY(100%); transition:transform .25s cubic-bezier(.22,1,.36,1);
+  }
+  .modal-overlay.open .modal-sheet{transform:translateY(0);}
+  .modal-sheet.centered{margin:auto; border-radius:20px; border-bottom:1px solid var(--line); max-width:380px;}
+  .modal-overlay.centered-wrap{align-items:center;}
+  .modal-handle{width:38px; height:4px; background:var(--line); border-radius:99px; margin:0 auto 14px;}
+  .modal-title{font-family:var(--font-display); font-size:18px; font-weight:700; margin-bottom:14px;}
+  .field{margin-bottom:13px;}
+  .field label{display:block; font-size:12px; font-weight:600; color:var(--ink-soft); margin-bottom:6px;}
+  .field input, .field select, .field textarea{
+    width:100%; background:var(--navy-950); border:1px solid var(--line); border-radius:10px; padding:11px 12px;
+    color:var(--ink); font-size:14.5px; font-family:inherit; outline:none;
+  }
+  .field textarea{resize:vertical; min-height:60px;}
+  .field input:focus, .field select:focus, .field textarea:focus{border-color:var(--gold);}
+  .field-row{display:flex; gap:10px;}
+  .field-row .field{flex:1;}
+  .pass-input-wrap{position:relative;}
+  .pass-input-wrap input{padding-right:40px; font-family:var(--font-mono);}
+  .pass-input-wrap .icon-btn{position:absolute; right:5px; top:5px;}
+  .btn-primary{width:100%; padding:13px; border-radius:12px; border:none; background:linear-gradient(160deg, var(--gold), var(--gold-deep)); color:#04121A; font-weight:700; font-size:14.5px; cursor:pointer; margin-top:4px;}
+  .btn-primary:active{transform:scale(.98);}
+  .btn-secondary{width:100%; padding:12px; border-radius:12px; border:1px solid var(--line); background:var(--card-alt); color:var(--ink); font-weight:600; font-size:14px; cursor:pointer; margin-top:9px;}
+  .btn-danger{width:100%; padding:12px; border-radius:12px; border:1px solid rgba(248,113,113,.3); background:var(--danger-bg); color:var(--danger); font-weight:700; font-size:14px; cursor:pointer; margin-top:9px;}
+  .close-x{position:absolute; right:14px; top:14px; width:30px; height:30px; border-radius:50%; background:var(--card-alt); border:1px solid var(--line); color:var(--ink-soft); display:flex; align-items:center; justify-content:center; cursor:pointer;}
+
+  /* ---------- SETTINGS ---------- */
+  .settings-item{display:flex; align-items:center; justify-content:space-between; padding:13px 0; border-bottom:1px solid var(--line-soft); gap:12px;}
+  .settings-item:last-child{border-bottom:none;}
+  .settings-item span{font-size:14px; font-weight:600;}
+  .settings-item small{display:block; font-size:11.5px; color:var(--ink-faint); font-weight:400; margin-top:2px;}
+
+  /* ---------- LOCK ---------- */
+  #lockScreen{position:fixed; inset:0; background:var(--navy-950); z-index:200; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px;}
+  .lock-icon{width:64px; height:64px; border-radius:18px; background:rgba(34,211,238,.12); border:1px solid rgba(34,211,238,.35); display:flex; align-items:center; justify-content:center; margin-bottom:18px; color:var(--gold);}
+  .lock-title{font-family:var(--font-display); font-size:19px; font-weight:700; color:var(--ink); margin-bottom:4px;}
+  .lock-sub{font-size:13px; color:var(--ink-soft); margin-bottom:26px;}
+  .lock-dots{display:flex; gap:14px; margin-bottom:24px;}
+  .lock-dot{width:14px; height:14px; border-radius:50%; border:1.5px solid var(--line); background:transparent;}
+  .lock-dot.filled{background:var(--gold); border-color:var(--gold);}
+  .lock-dot.shake{animation:shake .35s;}
+  @keyframes shake{ 0%,100%{transform:translateX(0);} 25%{transform:translateX(-6px);} 75%{transform:translateX(6px);} }
+  .lock-keypad{display:grid; grid-template-columns:repeat(3,64px); gap:14px;}
+  .lock-key{width:64px; height:64px; border-radius:50%; background:var(--card); border:1px solid var(--line); color:var(--ink); font-size:20px; font-weight:600; cursor:pointer;}
+  .lock-key:active{background:var(--card-alt);}
+  .lock-key.ghost{background:transparent; border:none; color:var(--ink-soft); font-size:13px;}
+  .lock-msg{font-size:12.5px; color:var(--danger); height:16px; margin-bottom:8px;}
+  .lock-forgot{margin-top:20px; background:none; border:none; color:var(--gold-soft); font-size:12.5px; cursor:pointer; text-decoration:underline;}
+
+  /* ---------- TOAST ---------- */
+  #toast{position:fixed; left:50%; bottom:100px; transform:translateX(-50%) translateY(20px); background:var(--navy-800); color:var(--ink); border:1px solid var(--line); padding:11px 18px; border-radius:99px; font-size:13px; font-weight:600; box-shadow:var(--shadow-md); z-index:300; opacity:0; pointer-events:none; transition:all .25s;}
+  #toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+  /* ---------- QR ---------- */
+  #qrCanvasWrap{display:flex; justify-content:center; padding:18px; background:#fff; border-radius:14px; margin:14px 0;}
+
+  .install-banner{display:flex; align-items:center; gap:10px; background:linear-gradient(135deg, rgba(34,211,238,.14), rgba(34,211,238,.04)); border:1px solid rgba(34,211,238,.3); border-radius:12px; padding:11px 12px; margin-bottom:14px; font-size:12.5px; color:var(--gold-soft);}
+</style>
+</head>
+<body>
+
+<div id="lockScreen" style="display:none;">
+  <div class="lock-icon">
+    <svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M12 20a1.6 1.6 0 100-3.2 1.6 1.6 0 000 3.2z" fill="currentColor"/><path d="M8.2 13.6a5.4 5.4 0 017.6 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M5.2 10.6a9.6 9.6 0 0113.6 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+  </div>
+  <div class="lock-title">WiFi Vault Terkunci</div>
+  <div class="lock-sub" id="lockSub">Masukkan PIN untuk membuka aplikasi</div>
+  <div class="lock-msg" id="lockMsg"></div>
+  <div class="lock-dots" id="lockDots"></div>
+  <div class="lock-keypad" id="lockKeypad"></div>
+  <button class="lock-forgot" id="lockForgotBtn">Lupa PIN?</button>
+</div>
+
+<div id="app">
+  <header class="app-header">
+    <svg class="header-net" viewBox="0 0 400 140" preserveAspectRatio="none">
+      <line x1="20" y1="30" x2="120" y2="70"/><line x1="120" y1="70" x2="220" y2="20"/>
+      <line x1="220" y1="20" x2="320" y2="60"/><line x1="120" y1="70" x2="180" y2="110"/>
+      <line x1="320" y1="60" x2="380" y2="100"/><line x1="60" y1="110" x2="120" y2="70"/>
+      <circle class="pulse" cx="20" cy="30" r="2"/><circle class="pulse" cx="120" cy="70" r="2.2"/>
+      <circle class="pulse" cx="220" cy="20" r="1.8"/><circle class="pulse" cx="320" cy="60" r="2"/>
+      <circle class="pulse" cx="180" cy="110" r="1.8"/><circle class="pulse" cx="380" cy="100" r="2"/>
+      <circle class="pulse" cx="60" cy="110" r="1.6"/>
+    </svg>
+    <div class="header-row">
+      <div class="header-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 19.5a1.5 1.5 0 100-3 1.5 1.5 0 000 3z" fill="#22D3EE"/><path d="M8.3 13.6a5.2 5.2 0 017.4 0" stroke="#22D3EE" stroke-width="1.8" stroke-linecap="round"/><path d="M5.3 10.6a9.4 9.4 0 0113.4 0" stroke="#22D3EE" stroke-width="1.6" stroke-linecap="round" opacity=".7"/></svg>
+      </div>
+      <div>
+        <p class="header-title">WiFi Vault</p>
+        <div class="header-sub" id="headerUpdated">Data WiFi &amp; Password</div>
+      </div>
+    </div>
+    <div class="header-stats">
+      <div class="hstat"><b id="statTotal">0</b><span>Total WiFi</span></div>
+      <div class="hstat"><b id="statLoc">0</b><span>Lokasi</span></div>
+      <div class="hstat"><b id="statBand5">0</b><span>Band 5GHz</span></div>
+    </div>
+  </header>
+
+  <main>
+    <section id="viewDashboard"></section>
+    <section id="viewData" hidden></section>
+    <section id="viewSettings" hidden></section>
+  </main>
+
+  <button class="fab" id="fabAdd" title="Tambah WiFi">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="#04121A" stroke-width="2.4" stroke-linecap="round"/></svg>
+  </button>
+
+  <nav class="tabbar">
+    <button data-tab="dashboard" class="tab-btn">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M4 13h6V4H4v9zM4 20h6v-5H4v5zM14 20h6V11h-6v9zM14 4v5h6V4h-6z" fill="currentColor"/></svg>
+      Beranda
+    </button>
+    <button data-tab="data" class="tab-btn">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M3 9.5C7 5.8 17 5.8 21 9.5M6 13c3.5-2.8 8.5-2.8 12 0M9.3 16.5c1.7-1.3 3.7-1.3 5.4 0M12 20h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      Data WiFi
+    </button>
+    <button data-tab="settings" class="tab-btn">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M12 15a3 3 0 100-6 3 3 0 000 6z" stroke="currentColor" stroke-width="1.7"/><path d="M19.4 13.5a1.7 1.7 0 00.34 1.87l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.7 1.7 0 00-1.87-.34 1.7 1.7 0 00-1.03 1.56V20a2 2 0 01-4 0v-.09a1.7 1.7 0 00-1.03-1.56 1.7 1.7 0 00-1.87.34l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.7 1.7 0 00.34-1.87 1.7 1.7 0 00-1.56-1.03H4a2 2 0 010-4h.09a1.7 1.7 0 001.56-1.03 1.7 1.7 0 00-.34-1.87l-.06-.06a2 2 0 112.83-2.83l.06.06a1.7 1.7 0 001.87.34H10a1.7 1.7 0 001.03-1.56V4a2 2 0 014 0v.09a1.7 1.7 0 001.03 1.56 1.7 1.7 0 001.87-.34l.06-.06a2 2 0 112.83 2.83l-.06.06a1.7 1.7 0 00-.34 1.87V10a1.7 1.7 0 001.56 1.03H20a2 2 0 010 4h-.09a1.7 1.7 0 00-1.56 1.03z" stroke="currentColor" stroke-width="1.4"/></svg>
+      Pengaturan
+    </button>
+  </nav>
+</div>
+
+<div id="modalRoot"></div>
+<div id="toast"></div>
+
+<script>
+/* ================= STORAGE ================= */
+const STORE_KEY = 'wv_records_v1';
+const PIN_KEY = 'wv_pin_v1';
+const LAST_UPDATE_KEY = 'wv_last_update_v1';
+
+function uid(){ return 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+function loadRecords(){
+  try{ const raw = localStorage.getItem(STORE_KEY); return raw ? JSON.parse(raw) : []; }
+  catch(e){ return []; }
+}
+function saveRecords(){
+  localStorage.setItem(STORE_KEY, JSON.stringify(records));
+  localStorage.setItem(LAST_UPDATE_KEY, new Date().toISOString());
+  renderHeaderStats();
+}
+
+let records = loadRecords();
+let dataFilter = { search:'', band:'all' };
+let revealed = {};
+
+/* ================= TOAST ================= */
+let toastTimer;
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+/* ================= CLIPBOARD ================= */
+function copyText(text, label){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(()=>showToast((label||'Teks') + ' disalin')).catch(()=>fallbackCopy(text,label));
+  } else fallbackCopy(text,label);
+}
+function fallbackCopy(text,label){
+  const ta = document.createElement('textarea');
+  ta.value = text; document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); showToast((label||'Teks') + ' disalin'); }catch(e){}
+  document.body.removeChild(ta);
+}
+
+/* ================= HEADER STATS ================= */
+function renderHeaderStats(){
+  document.getElementById('statTotal').textContent = records.length;
+  const locs = new Set(records.map(r => (r.lokasi||'').trim()).filter(Boolean));
+  document.getElementById('statLoc').textContent = locs.size;
+  document.getElementById('statBand5').textContent = records.filter(r => r.band === '5GHz' || r.band === 'Dual (2.4/5GHz)').length;
+  const iso = localStorage.getItem(LAST_UPDATE_KEY);
+  document.getElementById('headerUpdated').textContent = iso
+    ? 'Terakhir diperbarui ' + new Date(iso).toLocaleString('id-ID', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'})
+    : 'Data WiFi & Password';
+}
+
+/* ================= TABS ================= */
+function switchTab(tab){
+  document.getElementById('viewDashboard').hidden = tab !== 'dashboard';
+  document.getElementById('viewData').hidden = tab !== 'data';
+  document.getElementById('viewSettings').hidden = tab !== 'settings';
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.getElementById('fabAdd').style.display = tab === 'settings' ? 'none' : 'flex';
+  if(tab === 'dashboard') renderDashboard();
+  if(tab === 'data') renderData();
+  if(tab === 'settings') renderSettings();
+}
+document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+/* ================= ICONS (shared) ================= */
+const ICON_WIFI = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M12 19.5a1.5 1.5 0 100-3 1.5 1.5 0 000 3z" fill="currentColor"/><path d="M8.3 13.6a5.2 5.2 0 017.4 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M5.3 10.6a9.4 9.4 0 0113.4 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".7"/></svg>';
+const ICON_EYE = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.7"/></svg>';
+const ICON_EYE_OFF = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M3 3l18 18M10.6 10.6a3 3 0 004.2 4.2M9.5 5.3A10.4 10.4 0 0112 5c6.5 0 10 7 10 7a15.6 15.6 0 01-3.2 4.1M6.6 6.6C4 8.3 2 12 2 12s2.7 5.4 7.7 6.7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
+const ICON_COPY = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><rect x="9" y="9" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M5 15V5a2 2 0 012-2h10" stroke="currentColor" stroke-width="1.7"/></svg>';
+const ICON_QR = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7" height="7" stroke="currentColor" stroke-width="1.7"/><rect x="14" y="3" width="7" height="7" stroke="currentColor" stroke-width="1.7"/><rect x="3" y="14" width="7" height="7" stroke="currentColor" stroke-width="1.7"/><path d="M14 14h3v3h-3zM20 14v3M14 20h3M20 20v.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
+const ICON_EDIT = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4 12.5-12.5z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const ICON_TRASH = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0-1 14a2 2 0 01-2 2H7a2 2 0 01-2-2L4 6h16z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+function escapeHtml(s){
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* ================= DASHBOARD ================= */
+function renderDashboard(){
+  const el = document.getElementById('viewDashboard');
+  const locCount = {};
+  records.forEach(r => { const l = (r.lokasi||'Tanpa Lokasi').trim() || 'Tanpa Lokasi'; locCount[l] = (locCount[l]||0)+1; });
+  const topLocs = Object.entries(locCount).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  const recent = [...records].sort((a,b)=> (b.updatedAt||'').localeCompare(a.updatedAt||'')).slice(0,4);
+
+  el.innerHTML = `
+    <div class="section-title">Ringkasan</div>
+    <div class="card">
+      ${records.length === 0 ? `<div class="empty-state" style="padding:20px 0;">
+          <p>Belum ada data WiFi. Ketuk tombol + untuk menambahkan yang pertama.</p>
+        </div>` : `
+        <div style="font-size:13px; color:var(--ink-soft); line-height:1.7;">
+          Kamu menyimpan <b style="color:var(--ink);">${records.length}</b> jaringan WiFi
+          di <b style="color:var(--ink);">${Object.keys(locCount).length}</b> lokasi berbeda.
+        </div>`}
+    </div>
+
+    ${topLocs.length ? `
+    <div class="section-title">Berdasarkan Lokasi</div>
+    <div class="card" style="display:flex; flex-direction:column; gap:10px;">
+      ${topLocs.map(([loc,count]) => `
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div style="flex:1; font-size:13px; color:var(--ink);">${escapeHtml(loc)}</div>
+          <div style="font-size:12px; color:var(--ink-faint);">${count} WiFi</div>
+        </div>
+      `).join('')}
+    </div>` : ''}
+
+    ${recent.length ? `
+    <div class="section-title">Baru Diperbarui</div>
+    <div class="wifi-list">${recent.map(r => wifiCardHtml(r)).join('')}</div>` : ''}
+  `;
+  bindCardEvents(el);
+}
+
+/* ================= DATA VIEW ================= */
+function renderData(){
+  const el = document.getElementById('viewData');
+  const bands = ['all', '2.4GHz', '5GHz', 'Dual (2.4/5GHz)'];
+  el.innerHTML = `
+    <div class="searchbar">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" style="color:var(--ink-faint); flex-shrink:0;"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8"/><path d="M21 21l-4.3-4.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <input id="searchInput" type="text" placeholder="Cari nama WiFi atau lokasi..." value="${escapeHtml(dataFilter.search)}">
+    </div>
+    <div class="filter-row" id="bandFilterRow">
+      ${bands.map(b => `<div class="chip ${dataFilter.band===b?'active':''}" data-band="${b}">${b==='all'?'Semua Band':b}</div>`).join('')}
+    </div>
+    <div class="wifi-list" id="wifiListWrap"></div>
+  `;
+  document.getElementById('searchInput').addEventListener('input', (e) => { dataFilter.search = e.target.value; renderWifiList(); });
+  document.querySelectorAll('#bandFilterRow .chip').forEach(c => c.addEventListener('click', () => { dataFilter.band = c.dataset.band; renderData(); }));
+  renderWifiList();
+}
+
+function renderWifiList(){
+  const wrap = document.getElementById('wifiListWrap');
+  if(!wrap) return;
+  const q = dataFilter.search.trim().toLowerCase();
+  let list = records.filter(r => {
+    const matchQ = !q || (r.ssid||'').toLowerCase().includes(q) || (r.lokasi||'').toLowerCase().includes(q) || (r.catatan||'').toLowerCase().includes(q);
+    const matchBand = dataFilter.band === 'all' || r.band === dataFilter.band;
+    return matchQ && matchBand;
+  }).sort((a,b) => (a.ssid||'').localeCompare(b.ssid||''));
+
+  if(list.length === 0){
+    wrap.innerHTML = `<div class="empty-state">
+      <svg width="46" height="46" viewBox="0 0 24 24" fill="none"><path d="M8.3 13.6a5.2 5.2 0 017.4 0M5.3 10.6a9.4 9.4 0 0113.4 0M12 19.5a1.5 1.5 0 100-3 1.5 1.5 0 000 3z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <p>Tidak ada WiFi yang cocok.</p>
+    </div>`;
+    return;
+  }
+  wrap.innerHTML = list.map(r => wifiCardHtml(r)).join('');
+  bindCardEvents(wrap);
+}
+
+function wifiCardHtml(r){
+  const isRevealed = !!revealed[r.id];
+  const passDisplay = isRevealed ? escapeHtml(r.password || '(tanpa password)') : '•'.repeat(Math.min(12, Math.max(6,(r.password||'').length || 8)));
+  return `
+  <div class="wifi-card" data-id="${r.id}">
+    <div class="wc-top">
+      <div class="wc-icon">${ICON_WIFI}</div>
+      <div style="flex:1; min-width:0;">
+        <div class="wc-name">${escapeHtml(r.ssid || '(Tanpa nama)')}</div>
+        <div class="wc-loc">${escapeHtml(r.lokasi || 'Tanpa lokasi')}</div>
+      </div>
+      <div class="wc-badges">
+        ${r.band ? `<span class="badge band">${escapeHtml(r.band)}</span>` : ''}
+        ${r.security ? `<span class="badge">${escapeHtml(r.security)}</span>` : ''}
+      </div>
+    </div>
+    <div class="wc-pass-row">
+      <div class="wc-pass">${passDisplay}</div>
+      <button class="icon-btn act-toggle" title="Lihat/sembunyikan">${isRevealed ? ICON_EYE_OFF : ICON_EYE}</button>
+      <button class="icon-btn act-copy" title="Salin password">${ICON_COPY}</button>
+    </div>
+    ${r.catatan ? `<div class="wc-note">${escapeHtml(r.catatan)}</div>` : ''}
+    <div class="wc-actions">
+      <button class="qr act-qr">${ICON_QR} QR Connect</button>
+      <button class="act-edit">${ICON_EDIT} Edit</button>
+      <button class="danger act-delete">${ICON_TRASH} Hapus</button>
+    </div>
+  </div>`;
+}
+
+function bindCardEvents(scope){
+  scope.querySelectorAll('.wifi-card').forEach(card => {
+    const id = card.dataset.id;
+    const rec = records.find(r => r.id === id);
+    if(!rec) return;
+    card.querySelector('.act-toggle')?.addEventListener('click', () => { revealed[id] = !revealed[id]; refreshCurrentView(); });
+    card.querySelector('.act-copy')?.addEventListener('click', () => copyText(rec.password || '', 'Password'));
+    card.querySelector('.act-qr')?.addEventListener('click', () => openQrModal(rec));
+    card.querySelector('.act-edit')?.addEventListener('click', () => openFormModal(rec));
+    card.querySelector('.act-delete')?.addEventListener('click', () => confirmDelete(rec));
+  });
+}
+function refreshCurrentView(){
+  if(!document.getElementById('viewDashboard').hidden) renderDashboard();
+  else if(!document.getElementById('viewData').hidden) renderWifiList();
+}
+
+/* ================= MODAL HELPERS ================= */
+function openModal(innerHtml, {centered=false} = {}){
+  const root = document.getElementById('modalRoot');
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay' + (centered ? ' centered-wrap' : '');
+  overlay.innerHTML = `<div class="modal-sheet ${centered?'centered':''}">${centered?'':'<div class="modal-handle"></div>'}${innerHtml}</div>`;
+  overlay.addEventListener('click', (e) => { if(e.target === overlay) closeModal(overlay); });
+  root.appendChild(overlay);
+  requestAnimationFrame(() => overlay.classList.add('open'));
+  return overlay;
+}
+function closeModal(overlay){
+  overlay.classList.remove('open');
+  setTimeout(() => overlay.remove(), 220);
+}
+
+/* ================= ADD / EDIT FORM ================= */
+function openFormModal(rec){
+  const editing = !!rec;
+  const r = rec || { ssid:'', password:'', security:'WPA2', lokasi:'', band:'2.4GHz', catatan:'' };
+  const overlay = openModal(`
+    <div class="close-x" id="closeFormBtn">✕</div>
+    <div class="modal-title">${editing ? 'Edit WiFi' : 'Tambah WiFi Baru'}</div>
+    <div class="field"><label>Nama WiFi (SSID)</label><input type="text" id="f_ssid" placeholder="Contoh: Kantor_Lantai2" value="${escapeHtml(r.ssid)}"></div>
+    <div class="field">
+      <label>Password</label>
+      <div class="pass-input-wrap">
+        <input type="text" id="f_password" placeholder="Kosongkan jika tanpa password" value="${escapeHtml(r.password)}">
+        <button type="button" class="icon-btn" id="f_toggleShowBtn">${ICON_EYE}</button>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>Keamanan</label>
+        <select id="f_security">
+          ${['WPA2','WPA3','WPA','WEP','Tanpa Password'].map(s => `<option value="${s}" ${r.security===s?'selected':''}>${s}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field">
+        <label>Band</label>
+        <select id="f_band">
+          ${['2.4GHz','5GHz','Dual (2.4/5GHz)'].map(b => `<option value="${b}" ${r.band===b?'selected':''}>${b}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+    <div class="field"><label>Lokasi / Ruangan</label><input type="text" id="f_lokasi" placeholder="Contoh: Ruang Server" value="${escapeHtml(r.lokasi)}"></div>
+    <div class="field"><label>Catatan (opsional)</label><textarea id="f_catatan" placeholder="Info tambahan...">${escapeHtml(r.catatan)}</textarea></div>
+    <button class="btn-primary" id="f_saveBtn">${editing ? 'Simpan Perubahan' : 'Simpan WiFi'}</button>
+    ${editing ? `<button class="btn-danger" id="f_deleteBtn">Hapus WiFi Ini</button>` : ''}
+  `);
+  overlay.querySelector('#closeFormBtn').addEventListener('click', () => closeModal(overlay));
+  const passInput = overlay.querySelector('#f_password');
+  overlay.querySelector('#f_toggleShowBtn').addEventListener('click', () => {
+    const btn = overlay.querySelector('#f_toggleShowBtn');
+    if(passInput.type === 'password'){ passInput.type='text'; btn.innerHTML = ICON_EYE_OFF; }
+    else { passInput.type='password'; btn.innerHTML = ICON_EYE; }
+  });
+  overlay.querySelector('#f_saveBtn').addEventListener('click', () => {
+    const ssid = overlay.querySelector('#f_ssid').value.trim();
+    if(!ssid){ showToast('Nama WiFi wajib diisi'); return; }
+    const data = {
+      ssid,
+      password: overlay.querySelector('#f_password').value,
+      security: overlay.querySelector('#f_security').value,
+      band: overlay.querySelector('#f_band').value,
+      lokasi: overlay.querySelector('#f_lokasi').value.trim(),
+      catatan: overlay.querySelector('#f_catatan').value.trim(),
+      updatedAt: new Date().toISOString()
+    };
+    if(editing){ Object.assign(rec, data); }
+    else { data.id = uid(); records.push(data); }
+    saveRecords();
+    closeModal(overlay);
+    refreshCurrentView();
+    showToast(editing ? 'WiFi diperbarui' : 'WiFi ditambahkan');
+  });
+  if(editing){
+    overlay.querySelector('#f_deleteBtn').addEventListener('click', () => { closeModal(overlay); confirmDelete(rec); });
+  }
+}
+document.getElementById('fabAdd').addEventListener('click', () => openFormModal(null));
+
+/* ================= DELETE CONFIRM ================= */
+function confirmDelete(rec){
+  const overlay = openModal(`
+    <div class="modal-title">Hapus WiFi?</div>
+    <div style="font-size:13.5px; color:var(--ink-soft); margin-bottom:6px;">
+      "${escapeHtml(rec.ssid)}" akan dihapus permanen dari WiFi Vault.
+    </div>
+    <button class="btn-danger" id="confirmDelBtn">Ya, Hapus</button>
+    <button class="btn-secondary" id="cancelDelBtn">Batal</button>
+  `, {centered:true});
+  overlay.querySelector('#confirmDelBtn').addEventListener('click', () => {
+    records = records.filter(r => r.id !== rec.id);
+    saveRecords();
+    closeModal(overlay);
+    refreshCurrentView();
+    showToast('WiFi dihapus');
+  });
+  overlay.querySelector('#cancelDelBtn').addEventListener('click', () => closeModal(overlay));
+}
+
+/* ================= QR MODAL ================= */
+function wifiQrString(r){
+  const sec = r.security === 'Tanpa Password' ? 'nopass' : (r.security === 'WPA3' ? 'WPA' : (r.security||'WPA'));
+  const esc = (s) => String(s||'').replace(/([\\;,:"])/g, '\\$1');
+  return `WIFI:T:${sec};S:${esc(r.ssid)};P:${esc(r.password)};;`;
+}
+function openQrModal(rec){
+  const overlay = openModal(`
+    <div class="close-x" id="closeQrBtn">✕</div>
+    <div class="modal-title">${escapeHtml(rec.ssid)}</div>
+    <div style="font-size:12.5px; color:var(--ink-soft);">Pindai untuk langsung terhubung ke WiFi ini</div>
+    <div id="qrCanvasWrap"><div id="qrTarget"></div></div>
+    <div class="field-row">
+      <button class="btn-secondary" id="qrCopySsid" style="margin-top:0;">Salin SSID</button>
+      <button class="btn-secondary" id="qrCopyPass" style="margin-top:0;">Salin Password</button>
+    </div>
+  `);
+  overlay.querySelector('#closeQrBtn').addEventListener('click', () => closeModal(overlay));
+  overlay.querySelector('#qrCopySsid').addEventListener('click', () => copyText(rec.ssid, 'SSID'));
+  overlay.querySelector('#qrCopyPass').addEventListener('click', () => copyText(rec.password || '', 'Password'));
+  try{
+    new QRCode(overlay.querySelector('#qrTarget'), { text: wifiQrString(rec), width:200, height:200, colorDark:'#05070A', colorLight:'#ffffff' });
+  }catch(e){
+    overlay.querySelector('#qrTarget').innerHTML = '<div style="color:#05070A; font-size:12px; padding:20px;">QR tidak dapat dimuat (perlu koneksi internet).</div>';
+  }
+}
+
+/* ================= SETTINGS ================= */
+function renderSettings(){
+  const el = document.getElementById('viewSettings');
+  const pinSet = hasPinSet();
+  el.innerHTML = `
+    <div class="section-title">Keamanan</div>
+    <div class="card">
+      <div class="settings-item">
+        <span>Kunci PIN Aplikasi<small>${pinSet ? 'Aplikasi terkunci saat dibuka' : 'Siapa saja bisa membuka aplikasi ini'}</small></span>
+        <button type="button" class="btn-secondary" style="width:auto; margin:0; padding:9px 14px;" id="pinManageBtn">${pinSet ? 'Ubah / Hapus' : 'Atur PIN'}</button>
+      </div>
+    </div>
+
+    <div class="section-title">Cadangan Data</div>
+    <div class="card">
+      <div class="settings-item">
+        <span>Ekspor ke Excel<small>Unduh semua data sebagai file .xlsx</small></span>
+        <button type="button" class="btn-secondary" style="width:auto; margin:0; padding:9px 14px;" id="exportExcelBtn">Ekspor</button>
+      </div>
+      <div class="settings-item">
+        <span>Ekspor Backup JSON<small>Simpan cadangan lengkap data</small></span>
+        <button type="button" class="btn-secondary" style="width:auto; margin:0; padding:9px 14px;" id="exportJsonBtn">Ekspor</button>
+      </div>
+      <div class="settings-item">
+        <span>Impor Backup JSON<small>Pulihkan data dari file cadangan</small></span>
+        <button type="button" class="btn-secondary" style="width:auto; margin:0; padding:9px 14px;" id="importJsonBtn">Impor</button>
+        <input type="file" id="importJsonFile" accept="application/json" style="display:none;">
+      </div>
+    </div>
+
+    <div class="section-title">Lainnya</div>
+    <div class="card">
+      <div class="settings-item">
+        <span>Hapus Semua Data<small>Tindakan ini tidak bisa dibatalkan</small></span>
+        <button type="button" class="btn-secondary" style="width:auto; margin:0; padding:9px 14px; color:var(--danger); border-color:rgba(248,113,113,.3);" id="clearAllBtn">Hapus</button>
+      </div>
+      <div class="settings-item">
+        <span>Tentang<small>WiFi Vault — versi 1.0</small></span>
+      </div>
+    </div>
+  `;
+  el.querySelector('#pinManageBtn').addEventListener('click', openPinManager);
+  el.querySelector('#exportExcelBtn').addEventListener('click', exportExcel);
+  el.querySelector('#exportJsonBtn').addEventListener('click', exportJson);
+  el.querySelector('#importJsonBtn').addEventListener('click', () => el.querySelector('#importJsonFile').click());
+  el.querySelector('#importJsonFile').addEventListener('change', handleImportJson);
+  el.querySelector('#clearAllBtn').addEventListener('click', confirmClearAll);
+}
+
+function exportExcel(){
+  if(typeof XLSX === 'undefined'){ showToast('Perlu koneksi internet untuk ekspor Excel'); return; }
+  if(records.length === 0){ showToast('Belum ada data untuk diekspor'); return; }
+  const rows = records.map(r => ({
+    'Nama WiFi (SSID)': r.ssid, 'Password': r.password, 'Keamanan': r.security,
+    'Band': r.band, 'Lokasi': r.lokasi, 'Catatan': r.catatan,
+    'Terakhir Diperbarui': r.updatedAt ? new Date(r.updatedAt).toLocaleString('id-ID') : ''
+  }));
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Data WiFi');
+  XLSX.writeFile(wb, `WiFi_Vault_${new Date().toISOString().slice(0,10)}.xlsx`);
+  showToast('File Excel diunduh');
+}
+function exportJson(){
+  const blob = new Blob([JSON.stringify({ exportedAt:new Date().toISOString(), records }, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `wifivault_backup_${new Date().toISOString().slice(0,10)}.json`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('Backup JSON diunduh');
+}
+function handleImportJson(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try{
+      const parsed = JSON.parse(ev.target.result);
+      const incoming = Array.isArray(parsed) ? parsed : parsed.records;
+      if(!Array.isArray(incoming)) throw new Error('format tidak dikenali');
+      incoming.forEach(rec => { if(!rec.id) rec.id = uid(); });
+      records = incoming;
+      saveRecords();
+      refreshCurrentView();
+      renderSettings();
+      showToast('Data berhasil dipulihkan');
+    }catch(err){ showToast('Gagal membaca file backup'); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+function confirmClearAll(){
+  const overlay = openModal(`
+    <div class="modal-title">Hapus Semua Data?</div>
+    <div style="font-size:13.5px; color:var(--ink-soft); margin-bottom:6px;">Semua ${records.length} data WiFi akan dihapus permanen dari perangkat ini.</div>
+    <button class="btn-danger" id="confirmClearBtn">Ya, Hapus Semua</button>
+    <button class="btn-secondary" id="cancelClearBtn">Batal</button>
+  `, {centered:true});
+  overlay.querySelector('#confirmClearBtn').addEventListener('click', () => {
+    records = [];
+    saveRecords();
+    closeModal(overlay);
+    refreshCurrentView();
+    renderSettings();
+    showToast('Semua data dihapus');
+  });
+  overlay.querySelector('#cancelClearBtn').addEventListener('click', () => closeModal(overlay));
+}
+
+/* ================= PIN LOCK ================= */
+function hasPinSet(){ return !!localStorage.getItem(PIN_KEY); }
+function savePin(pin){ localStorage.setItem(PIN_KEY, btoa(pin)); }
+function clearPin(){ localStorage.removeItem(PIN_KEY); }
+function checkPin(pin){ return hasPinSet() && atob(localStorage.getItem(PIN_KEY)) === pin; }
+
+function openPinManager(){
+  const pinSet = hasPinSet();
+  const overlay = openModal(`
+    <div class="modal-title">${pinSet ? 'Ubah / Hapus PIN' : 'Atur PIN Baru'}</div>
+    <div style="font-size:12px; color:var(--ink-faint); margin-bottom:14px;">PIN 4 digit ini hanya tersimpan di perangkat ini. Tidak ada pemulihan dari server — kalau lupa, PIN harus direset.</div>
+    <div class="field"><label>PIN Baru (4 digit)</label><input type="tel" inputmode="numeric" maxlength="4" id="newPin1"></div>
+    <div class="field"><label>Ulangi PIN Baru</label><input type="tel" inputmode="numeric" maxlength="4" id="newPin2"></div>
+    <button type="button" class="btn-primary" id="savePinBtn">Simpan PIN</button>
+    ${pinSet ? '<button type="button" class="btn-danger" id="removePinBtn">Hapus PIN</button>' : ''}
+  `);
+  overlay.querySelector('#savePinBtn').addEventListener('click', () => {
+    const p1 = overlay.querySelector('#newPin1').value.trim();
+    const p2 = overlay.querySelector('#newPin2').value.trim();
+    if(!/^\d{4}$/.test(p1)){ showToast('PIN harus 4 digit angka'); return; }
+    if(p1 !== p2){ showToast('PIN tidak sama'); return; }
+    savePin(p1);
+    showToast('PIN berhasil disimpan');
+    closeModal(overlay);
+    renderSettings();
+  });
+  if(pinSet){
+    overlay.querySelector('#removePinBtn').addEventListener('click', () => {
+      clearPin();
+      showToast('PIN dihapus');
+      closeModal(overlay);
+      renderSettings();
+    });
+  }
+}
+
+/* ---- Lock screen keypad ---- */
+let pinBuffer = '';
+function renderLockDots(){
+  const wrap = document.getElementById('lockDots');
+  wrap.innerHTML = '';
+  for(let i=0;i<4;i++){
+    const d = document.createElement('div');
+    d.className = 'lock-dot' + (i < pinBuffer.length ? ' filled' : '');
+    wrap.appendChild(d);
+  }
+}
+function buildKeypad(){
+  const keys = ['1','2','3','4','5','6','7','8','9','','0','del'];
+  const wrap = document.getElementById('lockKeypad');
+  wrap.innerHTML = '';
+  keys.forEach(k => {
+    const btn = document.createElement('button');
+    if(k === ''){ btn.className = 'lock-key ghost'; btn.disabled = true; }
+    else if(k === 'del'){ btn.className = 'lock-key ghost'; btn.textContent = '⌫'; btn.addEventListener('click', () => { pinBuffer = pinBuffer.slice(0,-1); renderLockDots(); }); }
+    else { btn.className = 'lock-key'; btn.textContent = k; btn.addEventListener('click', () => onLockKey(k)); }
+    wrap.appendChild(btn);
+  });
+}
+function onLockKey(k){
+  if(pinBuffer.length >= 4) return;
+  pinBuffer += k;
+  renderLockDots();
+  if(pinBuffer.length === 4){
+    setTimeout(() => {
+      if(checkPin(pinBuffer)){
+        document.getElementById('lockScreen').style.display = 'none';
+        pinBuffer = ''; renderLockDots();
+      } else {
+        document.getElementById('lockMsg').textContent = 'PIN salah, coba lagi';
+        document.getElementById('lockDots').classList.add('shake');
+        setTimeout(() => document.getElementById('lockDots').classList.remove('shake'), 350);
+        pinBuffer = ''; setTimeout(renderLockDots, 200);
+      }
+    }, 120);
+  }
+}
+document.getElementById('lockForgotBtn').addEventListener('click', () => {
+  if(confirm('Reset PIN akan menghapus PIN yang tersimpan (data WiFi tidak terpengaruh). Lanjutkan?')){
+    clearPin();
+    document.getElementById('lockScreen').style.display = 'none';
+    showToast('PIN dihapus. Atur PIN baru lewat menu Pengaturan.');
+  }
+});
+
+function initLock(){
+  if(hasPinSet()){
+    document.getElementById('lockScreen').style.display = 'flex';
+    buildKeypad();
+    renderLockDots();
+  }
+}
+
+/* ================= INIT ================= */
+renderHeaderStats();
+switchTab('dashboard');
+initLock();
+</script>
+</body>
+</html>
